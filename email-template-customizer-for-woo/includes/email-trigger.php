@@ -104,6 +104,9 @@ class Email_Trigger {
 		add_filter( 'woocommerce_email_subject_customer_invoice_paid', array( $this, 'replace_subject' ), 10, 3 );
 	}
     public function get_template_id($type, $order='') {
+        if (empty($type)){
+            $type = 'default';
+        }
         if (!isset($this->template_data['disable'][$type])) {
             if (!isset($this->template_data['disable'])){
                 $this->template_data['disable'] = [];

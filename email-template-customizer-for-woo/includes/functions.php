@@ -108,6 +108,73 @@ function viwec_allowed_html() {
 	);
 }
 
+/**
+ * Validate the builder JSON structure and strip unsafe markup from its HTML strings.
+ *
+ * @param mixed $raw Unslashed, entity-decoded builder JSON.
+ *
+ * @return string|false Sanitized JSON, or false when the JSON is invalid.
+ */
+function viwec_sanitize_email_structure( $raw ) {
+	if ( ! is_string( $raw ) ) {
+		return false;
+	}
+
+	$data = json_decode( $raw );
+	if ( ! is_object( $data ) && ! is_array( $data ) ) {
+		return false;
+	}
+
+	$sanitize = static function ( $node ) use ( &$sanitize ) {
+		if ( is_string( $node ) ) {
+			return false !== strpos( $node, '<' ) ? wp_kses_post( $node ) : $node;
+		}
+		if ( is_array( $node ) ) {
+			return array_map( $sanitize, $node );
+		}
+		if ( is_object( $node ) ) {
+			foreach ( get_object_vars( $node ) as $prop => $value ) {
+				$node->$prop = $sanitize( $value );
+			}
+		}
+
+		return $node;
+	};
+
+	$json = wp_json_encode( $sanitize( $data ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+	if ( ! is_string( $json ) ) {
+		return false;
+	}
+
+	/**
+	 * Filter the sanitized builder JSON.
+	 *
+	 * Callbacks may adjust structure, but unsafe HTML is stripped again below
+	 * so this filter cannot reintroduce executable markup.
+	 *
+	 * @param string $json Sanitized JSON.
+	 * @param string $raw  Original input.
+	 */
+	$json = apply_filters( 'viwec_sanitized_email_structure', $json, $raw );
+	if ( ! is_string( $json ) ) {
+		return false;
+	}
+
+	$filtered = json_decode( $json );
+	if ( ! is_object( $filtered ) && ! is_array( $filtered ) ) {
+		return false;
+	}
+
+	$json = wp_json_encode( $sanitize( $filtered ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+	if ( ! is_string( $json ) ) {
+		return false;
+	}
+
+	do_action( 'viwec_sanitize_email_structure', $json, $raw );
+
+	return $json;
+}
+
 function viwec_safe_kses_styles( $styles ) {
 	$styles[] = 'display';
 

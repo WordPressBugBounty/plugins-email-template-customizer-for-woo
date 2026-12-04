@@ -3,6 +3,12 @@ jQuery(document).ready(function ($) {
 
     let previewContent = $('.viwec-email-preview-content');
 
+    const viWecSafeRowProps = (props) => {
+        const type = props && typeof props.type === 'string' && /^[a-z0-9\/_-]+$/i.test(props.type) ? props.type : 'layout/grid1cols';
+        const cols = parseInt(props && props.dataCols, 10);
+        return {type: type, colsQty: cols >= 1 && cols <= 12 ? cols : 1};
+    };
+
     ViWec.Builder.init();
 
     $('.viwec-show-sub-actions').on('click', function () {
@@ -328,10 +334,7 @@ jQuery(document).ready(function ($) {
         for (let rowIndex in viWecTemplate['rows']) {
             if ($.isEmptyObject(viWecTemplate['rows'][rowIndex]['cols'])) continue;
 
-            let row = $(viWecTmpl('viwec-block', {
-                type: viWecTemplate['rows'][rowIndex].props.type,
-                colsQty: viWecTemplate['rows'][rowIndex].props.dataCols
-            }));
+            let row = $(viWecTmpl('viwec-block', viWecSafeRowProps(viWecTemplate['rows'][rowIndex].props)));
             row.find('.viwec-layout-row').css(viWecTemplate['rows'][rowIndex].props.style_outer);
 
             row.find('.viwec-column').each(function (colIndex) {
@@ -361,11 +364,12 @@ jQuery(document).ready(function ($) {
                                 case 'innerHTML':
                                     if (properties[i].renderShortcode) {
                                         let clone = _element.clone();
-                                        clone = clone.removeClass().html(ViWec.viWecReplaceShortcode(content[properties[i].key])).addClass('viwec-text-view');
-                                        _element.html(content[properties[i].key]).hide();
+                                        let rawHtml = ViWec.viWecPreventXSS(content[properties[i].key] || '');
+                                        clone = clone.removeClass().html(ViWec.viWecReplaceShortcode(rawHtml)).addClass('viwec-text-view');
+                                        _element.html(rawHtml).hide();
                                         _element.after(clone);
                                     } else {
-                                        _element.html(content[properties[i].key]);
+                                        _element.html(ViWec.viWecPreventXSS(content[properties[i].key] || ''));
                                     }
                                     if (typeof properties[i].onChange === 'function') {
                                         properties[i].onChange(_element, content[properties[i].key]);

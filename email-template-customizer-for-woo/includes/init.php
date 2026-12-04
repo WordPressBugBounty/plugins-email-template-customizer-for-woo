@@ -536,6 +536,10 @@ class Init {
 				$email_structure = ( get_post_meta( $post->ID, 'viwec_email_structure', true ) );
 				if ( ! empty( $email_structure ) && $email_structure !== 'null' ) {
 					$email_structure = $this->html_entity_decode($email_structure);
+					$sanitized_structure = viwec_sanitize_email_structure( $email_structure );
+					if ( false !== $sanitized_structure ) {
+						$email_structure = $sanitized_structure;
+					}
 					$json_decode_email_structure = json_decode( $email_structure, true );
                     if (is_array($json_decode_email_structure)) {
 	                    array_walk_recursive( $json_decode_email_structure, function ( $value, $key ) {

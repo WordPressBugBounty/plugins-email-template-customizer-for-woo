@@ -325,7 +325,9 @@ class Email_Render {
                                             $args = $this->template_args;
                                             remove_action( 'woocommerce_email_customer_details', [ $this, 'render_html_billing_address_via_hook' ], 20 );
                                             remove_action( 'woocommerce_email_customer_details', [ $this, 'render_html_shipping_address_via_hook' ], 20 );
-                                            do_action( 'woocommerce_email_customer_details', $args['order'] ?? '', $args['sent_to_admin'] ?? '', $args['plain_text'] ?? '', $args['email'], $row );
+                                            if ( ! empty( $args['order'] ) ) {
+                                                do_action( 'woocommerce_email_customer_details', $args['order'], $args['sent_to_admin'] ?? '', $args['plain_text'] ?? '', $args['email'] ?? '', $row );
+                                            }
                                         }
                                         echo '</td></tr>';
                                     }
@@ -693,9 +695,9 @@ class Email_Render {
 			return;
 		}
 		$socials = array_keys( (array) $social_icons );
-		$align   = $props['style']['text-align'] ?? 'left';
+		$align   = esc_attr( $props['style']['text-align'] ?? 'left' );
 		$html    = '';
-		$width   = ! empty( $props['attrs']['data-width'] ) ? $props['attrs']['data-width'] : 32;
+		$width   = esc_attr( ! empty( $props['attrs']['data-width'] ) ? $props['attrs']['data-width'] : 32 );
 
 		if ( isset( $props['attrs']['direction'] ) && $props['attrs']['direction'] === 'vertical' ) {
 			foreach ( $socials as $social ) {
@@ -972,18 +974,20 @@ class Email_Render {
 			$args = $this->template_args;
 
 			printf( "<div class='%s'>", esc_attr( $hook ) );
-			switch ( $hook ) {
-				case '':
-				case 'woocommerce_email_before_order_table':
-					do_action( 'woocommerce_email_before_order_table', $args['order']??'', $args['sent_to_admin']??'', $args['plain_text']??'', $args['email'] ??'');
-					break;
-				case 'woocommerce_email_after_order_table':
+			if ( ! empty( $args['order'] ) ) {
+				switch ( $hook ) {
+					case '':
+					case 'woocommerce_email_before_order_table':
+						do_action( 'woocommerce_email_before_order_table', $args['order'], $args['sent_to_admin'] ?? '', $args['plain_text'] ?? '', $args['email'] ?? '' );
+						break;
+					case 'woocommerce_email_after_order_table':
 //					remove_action( 'woocommerce_email_after_order_table', [ \WC_Subscriptions_Order::class, 'add_sub_info_email' ], 15 );
-					do_action( 'woocommerce_email_after_order_table', $args['order']??'', $args['sent_to_admin']??'', $args['plain_text']??'', $args['email'] ??'');
-					break;
-				case 'woocommerce_email_order_meta':
-					do_action( 'woocommerce_email_order_meta', $args['order']??'', $args['sent_to_admin']??'', $args['plain_text']??'', $args['email'] ??'');
-					break;
+						do_action( 'woocommerce_email_after_order_table', $args['order'], $args['sent_to_admin'] ?? '', $args['plain_text'] ?? '', $args['email'] ?? '' );
+						break;
+					case 'woocommerce_email_order_meta':
+						do_action( 'woocommerce_email_order_meta', $args['order'], $args['sent_to_admin'] ?? '', $args['plain_text'] ?? '', $args['email'] ?? '' );
+						break;
+				}
 			}
 			echo "<div>";
 		}

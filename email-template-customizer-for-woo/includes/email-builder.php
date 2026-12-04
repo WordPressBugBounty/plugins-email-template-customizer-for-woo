@@ -16,6 +16,7 @@ class Email_Builder {
 		add_filter( 'get_sample_permalink_html', array( $this, 'delete_permalink' ) );
 		add_filter( 'post_row_actions', array( $this, 'delete_view_action' ) );
 		add_action( 'save_post_viwec_template', array( $this, 'save_post' ) );
+		add_filter( 'is_protected_meta', array( $this, 'protect_email_structure_meta' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'background_image_style' ), 20 );
 		add_filter( 'manage_viwec_template_posts_columns', array( $this, 'add_column_header' ) );
 		add_action( 'manage_viwec_template_posts_custom_column', array( $this, 'add_column_content' ), 10, 2 );
@@ -291,7 +292,10 @@ class Email_Builder {
         if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
             return;
         }
-		if ( isset( $_POST['_wpnonce'] ) && ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ), 'update-post_' . $post_id ) ) {
+		if ( ! isset( $_POST['action'] ) || 'editpost' !== sanitize_key( wp_unslash( $_POST['action'] ) ) ) {// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			return;
+		}
+		if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ), 'update-post_' . $post_id ) ) {
 			return;
 		}
 		if ( ! current_user_can( 'edit_post', $post_id ) || ! isset( $_POST['post_status'] ) || ! in_array( wp_unslash( $_POST['post_status'] ), [ 'publish', 'draft' ], true ) ) {
@@ -312,10 +316,28 @@ class Email_Builder {
 
 		foreach ( $keys as $key ) {
 			if ( isset( $_POST[ $key ] ) ) {// phpcs:ignore WordPress.Security.NonceVerification.Missing
-				$value = $key == 'viwec_email_structure' ? sanitize_text_field( htmlentities($_POST[ $key ] ) ) : wc_clean( $_POST[ $key ] );// phpcs:ignore WordPress.Security.NonceVerification.Missing
+				if ( 'viwec_email_structure' === $key ) {
+					$value = viwec_sanitize_email_structure( wp_unslash( $_POST[ $key ] ) );// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					if ( false === $value ) {
+						continue;
+					}
+					$value = wp_slash( htmlentities( $value ) );
+				} else {
+					$value = wc_clean( $_POST[ $key ] );// phpcs:ignore WordPress.Security.NonceVerification.Missing
+				}
 				update_post_meta( $post_id, $key, $value );
 			}
 		}
+	}
+
+	public function protect_email_structure_meta( $protected, $meta_key ) {
+		if ( 'viwec_email_structure' === $meta_key ) {
+			$protected = true;
+		}
+		$protected = apply_filters( 'viwec_is_protected_meta', $protected, $meta_key );
+		do_action( 'viwec_checked_protected_meta', $protected, $meta_key );
+
+		return $protected;
 	}
 
 	public function preview_template() {
@@ -499,8 +521,8 @@ class Email_Builder {
 	public function post_row_actions( $action, $post ) {
 		if ( $post->post_type === 'viwec_template' ) {
 			unset( $action['inline hide-if-no-js'] );
-			$href   = admin_url( "post.php?action=viwec_duplicate&id={$post->ID}" );
-			$action = [ 'viwec-duplicate' => "<a href='{$href}' onclick='this.style.visibility=\"hidden\";'>" . esc_html__( 'Duplicate', 'viwec-email-template-customizer' ) . "</a>" ] + $action;
+			$href   = wp_nonce_url( admin_url( "post.php?action=viwec_duplicate&id={$post->ID}" ), 'viwec_duplicate_template', 'viwec_duplicate_nonce' );
+			$action = [ 'viwec-duplicate' => "<a href='" . esc_url( $href ) . "' onclick='this.style.visibility=\"hidden\";'>" . esc_html__( 'Duplicate', 'viwec-email-template-customizer' ) . "</a>" ] + $action;
 		}
 
 		return $action;
@@ -510,8 +532,11 @@ class Email_Builder {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
+		if ( ! isset( $_GET['viwec_duplicate_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['viwec_duplicate_nonce'] ) ), 'viwec_duplicate_template' ) ) {
+			wp_die( esc_html__( 'Invalid duplicate request.', 'viwec-email-template-customizer' ) );
+		}
 
-		$dup_id = ! empty( $_GET['id'] ) ? absint( $_GET['id'] ) : '';// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$dup_id = ! empty( $_GET['id'] ) ? absint( $_GET['id'] ) : '';
 
 		if ( $dup_id ) {
 			$current_post = get_post( $dup_id );

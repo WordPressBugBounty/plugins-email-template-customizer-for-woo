@@ -208,40 +208,67 @@ jQuery(document).ready(function ($) {
         return this;
     };
 
+    /**
+     * Strip executable markup before inserting HTML into the builder DOM.
+     * Keeps common email tags; removes script hosts, event handlers, and javascript: URLs.
+     */
     ViWec.viWecPreventXSS = (text) => {
-        // if (!viWecParams?.DISALLOW_UNFILTERED_HTML){
-        //     return text;
-        // }
-        let $reg, match;
-        //removing <script> tags
-        text.replace(/[<][^<]*script.*[>].*[<].*[\/].*script*[>]/i,"");
-        $reg = /[<][^<]*script.*[>].*[<].*[\/].*script*[>]/i;
-        match = $reg.exec(text);
-        if (match && match?.input && typeof match[0] !== "undefined"){
-            text = match.input.replace(match[0],'');
+        if (text === null || typeof text === 'undefined') {
+            return '';
         }
-        //removing inline js events
-        text.replace(/([ ]on[a-zA-Z0-9_-]{1,}=\".*\")|([ ]on[a-zA-Z0-9_-]{1,}='.*')|([ ]on[a-zA-Z0-9_-]{1,}=.*[\)])|([ ]on[a-zA-Z0-9_-]{1,}=.*[.].*)/i," ");
-        $reg = /([ ]on[a-zA-Z0-9_-]{1,}=\".*\")|([ ]on[a-zA-Z0-9_-]{1,}='.*')|([ ]on[a-zA-Z0-9_-]{1,}=.*[\)])|([ ]on[a-zA-Z0-9_-]{1,}=.*[.].*)/;
-        match = $reg.exec(text);
-        if (match && match?.input && typeof match[0] !== "undefined"){
-            text = match.input.replace(match[0],' ');
+        if (typeof text !== 'string') {
+            text = String(text);
         }
-        //removing inline js
-        text.replace(/[ ]src.*=[\"](.*javascript:.*|'.*javascript:.*'|.*javascript:.*)[\"]/i,"");
-        $reg = /[ ]src.*=[\"](.*javascript:.*|'.*javascript:.*'|.*javascript:.*)[\"]/i;
-        match = $reg.exec(text);
-        if (match && match?.input && typeof match[1] !== "undefined"){
-            text = match.input.replace(match[1],'');
+        // Parse when markup or encoded tags may be present (plain text stays untouched).
+        if (text.indexOf('<') === -1 && !/&(?:#(?:x[\da-f]+|\d+)|lt);/i.test(text)) {
+            return text;
         }
-        text.replace(/[ ]href.*=[\"](.*javascript:.*|'.*javascript:.*'|.*javascript:.*)[\"]/i,"");
-        $reg = /[ ]href.*=[\"](.*javascript:.*|'.*javascript:.*'|.*javascript:.*)[\"]/i;
-        match = $reg.exec(text);
-        if (match && match?.input && typeof match[1] !== "undefined"){
-            text = match.input.replace(match[1],'');
+
+        let doc;
+        try {
+            doc = new DOMParser().parseFromString(text, 'text/html');
+        } catch (e) {
+            return '';
         }
-        return text;
-    }
+        if (!doc || !doc.body) {
+            return '';
+        }
+
+        doc.querySelectorAll('script,iframe,object,embed,link,meta,base,form,svg,template').forEach((el) => {
+            el.remove();
+        });
+
+        const urlAttrs = {
+            href: true,
+            src: true,
+            action: true,
+            formaction: true,
+            poster: true,
+            data: true,
+            'xlink:href': true
+        };
+
+        doc.querySelectorAll('*').forEach((el) => {
+            Array.prototype.slice.call(el.attributes).forEach((attr) => {
+                const name = String(attr.name || '').toLowerCase();
+                const value = String(attr.value || '').replace(/[\u0000-\u001F\u007F]/g, '');
+                const compact = value.replace(/\s+/g, '').trim();
+                if (name.indexOf('on') === 0) {
+                    el.removeAttribute(attr.name);
+                    return;
+                }
+                if (name === 'style' && /expression\s*\(|javascript:|url\s*\(\s*['"]?\s*javascript:/i.test(value)) {
+                    el.removeAttribute(attr.name);
+                    return;
+                }
+                if (urlAttrs[name] && (/^(?:javascript|vbscript):/i.test(compact) || /^data:(?:text\/html|image\/svg)/i.test(compact))) {
+                    el.removeAttribute(attr.name);
+                }
+            });
+        });
+
+        return doc.body.innerHTML;
+    };
     ViWec.viWecReplaceShortcode = (text) => {
         if (!text || typeof text !== 'string') return text;
 
@@ -317,9 +344,10 @@ jQuery(document).ready(function ($) {
                             let unit = property.unit ? property.unit : '';
                             element = ViWec.StyleManager.setStyle(element, property.key, value, unit);
                         } else if (property.htmlAttr === "innerHTML") {
+                            let safeHtml = ViWec.viWecPreventXSS(value || '');
                             if (property.renderShortcode) {
                                 let clone = element.clone();
-                                element = element.html(value).hide();
+                                element = element.html(safeHtml).hide();
 
                                 let virElement = element.parent().find('.viwec-text-view');
                                 if (virElement.length === 0) {
@@ -329,7 +357,7 @@ jQuery(document).ready(function ($) {
                                     virElement.html(viewValue);
                                 }
                             } else {
-                                element.html(value);
+                                element.html(safeHtml);
                             }
                         } else {
                             element = element.attr(property.htmlAttr, value);

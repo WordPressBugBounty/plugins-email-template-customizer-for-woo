@@ -148,16 +148,13 @@ class Utils {
 
 	public static function get_email_ids() {
 		if ( ! self::$email_ids ) {
-			$wc_path = str_replace( [ '\\', '/' ], [ '\\\\', '\/' ], WC()->plugin_path() . '/templates/' );
+//			$wc_path = str_replace( [ '\\', '/' ], [ '\\\\', '\/' ], WC()->plugin_path() . '/templates/' );
 
 			$emails    = wc()->mailer()->get_emails();
 			$email_ids = [];
 
 			if ( is_array( $emails ) && ! empty( $emails ) ) {
-				$accept_emails = [ $wc_path ];
-				if ( class_exists( 'WC_Correios' ) ) {
-					$accept_emails[] = 'correios_tracking';
-				}
+//				$accept_emails = [ $wc_path ];
 				$accept_emails = [
 					'new_order',
 					'cancelled_order',
@@ -175,6 +172,9 @@ class Utils {
 					'customer_new_account_activation',
 					'customer_verify_email'
 				];
+				if ( class_exists( 'WC_Correios' ) ) {
+					$accept_emails[] = 'correios_tracking';
+				}
 				$accept_emails = apply_filters( 'viwec_accept_email_type', $accept_emails );
 
 				/*	$accept_emails = implode( '|', $accept_emails );*/

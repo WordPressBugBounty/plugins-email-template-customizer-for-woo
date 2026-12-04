@@ -617,7 +617,7 @@ jQuery(document).ready(function ($) {
                     ]
                 },
                 onChange: (element, value, input, component, property) => {
-                    if (value) {
+                    if (value && ['1', '2', '3'].includes(String(value))) {
                         let newEl = viWecTmpl(`order-detail-template-${value}`, {});
                         element.find('.viwec-order-detail').remove();
                         element.append(newEl);

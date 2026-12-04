@@ -60,7 +60,7 @@ $arrow = $admin_bar_stt ? 'left' : 'right';
                                 </i>
                             </a>
                             <a class="viwec-duplicate-post"
-                               href="<?php echo esc_url( admin_url( 'post.php?action=viwec_duplicate&id=' ) . get_the_ID() ) ?>">
+                               href="<?php echo esc_url( wp_nonce_url( admin_url( 'post.php?action=viwec_duplicate&id=' . get_the_ID() ), 'viwec_duplicate_template', 'viwec_duplicate_nonce' ) ) ?>">
                                 <i class="dashicons dashicons-admin-page"
                                    title=" <?php esc_html_e( 'Copy to draft', 'viwec-email-template-customizer' ); ?>">
                                 </i>
