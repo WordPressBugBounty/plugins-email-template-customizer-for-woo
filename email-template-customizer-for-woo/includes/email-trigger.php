@@ -143,6 +143,7 @@ class Email_Trigger {
         $template_id = $this->get_template_id( $class_email->id,$object );
 		if ( $template_id === 'disabled' ) {
 			$this->disable_email_template = true;
+			$this->clear_css              = false;
 			return $recipient;
 		}
 		if ( ! $template_id) {
@@ -213,15 +214,15 @@ class Email_Trigger {
 	}
 
 	public function replace_template_path( $located, $template_name, $args, $template_path, $default_path ) {
-		if ( empty($this->template_data)) {
+		if ( empty( $this->template_data ) || ! empty( $this->disable_email_template ) ) {
 			return $located;
 		}
 
-		if ( $template_name == 'emails/email-addresses.php' ) {
-			return VIWEC_TEMPLATES . 'empty-file.php';
-		}
+		if ( $template_name == 'emails/email-addresses.php' || $template_name == 'emails/email-styles.php' ) {
+			if ( empty( $this->clear_css ) ) {
+				return $located;
+			}
 
-		if ( $template_name == 'emails/email-styles.php' ) {
 			return VIWEC_TEMPLATES . 'empty-file.php';
 		}
 
@@ -265,7 +266,10 @@ class Email_Trigger {
             return;
         }
         $template_id = $this->get_template_id( $args['email']->id ??'', $args['order']??'' );
-        if ( !$template_id || $template_id ==='disabled' ) {
+        if ( $template_id === 'disabled' ) {
+			return;
+		}
+        if ( ! $template_id ) {
             $template_id = $this->get_default_template();
 		}
         if ( !$template_id ) {
@@ -521,10 +525,13 @@ class Email_Trigger {
 
 	public function custom_css( $style, \WC_Email $email) {
         $template_id = $this->get_template_id($email->id, $email->object);
-        if ((!$template_id || $template_id === 'disabled') && $this->use_default_temp === false){
+		if ( $template_id === 'disabled' || ! empty( $this->disable_email_template ) ) {
+			return $style;
+		}
+        if ( ! $template_id && $this->use_default_temp === false ){
             $this->use_default_temp = $this->get_default_template();
         }
-		if ( $this->use_default_temp || ($template_id && $template_id !== 'disabled') ) {
+		if ( $this->use_default_temp || $template_id ) {
 			$id    = $template_id ?: $this->use_default_temp;
 			$style .= get_post_meta( $id, 'viwec_custom_css', true );
 		}
@@ -534,10 +541,13 @@ class Email_Trigger {
 
 	public function use_default_template_email( $args, $class_email ) {
         $template_id = $this->get_template_id($class_email->id, $class_email->object);
+		if ( $template_id === 'disabled' || ! empty( $this->disable_email_template ) ) {
+			return $args;
+		}
         if ($this->use_default_temp === false){
             $this->use_default_temp = $this->get_default_template();
         }
-		if ( $this->use_default_temp && (!$template_id || $template_id === 'disabled') ) {
+		if ( $this->use_default_temp && ! $template_id ) {
 			$email_render = Email_Render::init();
 			if ( ! $email_render->check_rendered ) {
 				$email_render->set_object( $class_email );
@@ -586,6 +596,7 @@ class Email_Trigger {
         $this->template_data = [];
 		$this->use_default_temp       = false;
 		$this->disable_email_template = '';
+		$this->clear_css              = false;
 		$this->unique                 = [];
 
 		return $wp_mail;
@@ -604,9 +615,15 @@ class Email_Trigger {
 	}
 
 	public function add_padding_for_addition_content( $value, \WC_Email $email, $_value, $key ) {
+		if ( ! empty( $this->disable_email_template ) ) {
+			return $value;
+		}
         if ($this->use_default_temp === false){
             $template_id = $this->get_template_id($email->id, $email->object);
-            $this->use_default_temp = $template_id && $template_id !=='disabled' ?'': $this->get_default_template();
+			if ( $template_id === 'disabled' ) {
+				return $value;
+			}
+            $this->use_default_temp = $template_id ? '' : $this->get_default_template();
         }
 		if ( $this->use_default_temp ) {
 			$value = $key == 'additional_content' ? "<div style='padding-top: 20px;'>{$value}</div>" : $value;

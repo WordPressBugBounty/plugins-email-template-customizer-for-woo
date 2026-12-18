@@ -446,16 +446,33 @@ jQuery(document).ready(function ($) {
                         },
                         values: viWecSocialIcons,
                     });
-                    editor.on('keyup mouseup change', function (e) {
+                    editor.on('keyup mouseup change', function () {
+                        let new_value = editor.getContent();
+
                         if (viWecParams?.DISALLOW_UNFILTERED_HTML) {
-                            let value = editor.getContent();
-                            let new_value = ViWec.viWecPreventXSS(value);
-                            if (new_value != value || value.includes('"')) {
-                                new_value = new_value.replaceAll('"', `'`);
-                                editor.setContent(new_value)
+                            const value = new_value;
+                            new_value = ViWec.viWecPreventXSS(value);
+
+                            if (new_value !== value) {
+                                const parsed = new DOMParser().parseFromString(value, 'text/html');
+
+                                if (
+                                    new_value !== parsed.body.innerHTML ||
+                                    parsed.head.childElementCount > 0
+                                ) {
+                                    const bookmark = editor.selection.getBookmark(2, true);
+
+                                    editor.setContent(new_value);
+
+                                    try {
+                                        editor.selection.moveToBookmark(bookmark);
+                                    } catch (err) {
+                                    }
+                                }
                             }
                         }
-                        $('#viwec-text-editor').val(editor.getContent()).change();
+
+                        $('#viwec-text-editor').val(new_value).change();
                     });
                 }
             });

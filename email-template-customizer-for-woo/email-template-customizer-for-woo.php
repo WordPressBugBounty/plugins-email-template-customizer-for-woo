@@ -3,7 +3,7 @@
  * Plugin Name: Mailonix - Email Template Customizer for WooCommerce
  * Plugin URI: https://villatheme.com/extensions/woocommerce-email-template-customizer/
  * Description: Customize your WooCommerce emails effortlessly. Drag and drop elements, edit layouts, and match your store's design without coding knowledge.
- * Version: 1.3.7
+ * Version: 1.3.8
  * Author: VillaTheme
  * Author URI: https://villatheme.com
  * License:           GPL v2 or later
@@ -12,9 +12,9 @@
  * Domain Path: /languages
  * Copyright 2019 - 2026 VillaTheme.com. All rights reserved.
  * Requires at least: 6.2
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * WC requires at least: 7.0
- * WC tested up to: 11.3
+ * WC tested up to: 11.4
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
  **/
@@ -37,7 +37,7 @@ if ( is_plugin_active( 'woocommerce-email-template-customizer/woocommerce-email-
 if ( is_plugin_active( 'mailonix-email-template-customizer/mailonix-email-template-customizer.php' ) ) {
 	return;
 }
-define( 'VIWEC_VER', '1.3.7' );
+define( 'VIWEC_VER', '1.3.8' );
 define( 'VIWEC_NAME', 'Mailonix - Email Template Customizer for WooCommerce' );
 
 $plugin_url = plugin_dir_url( __FILE__ );

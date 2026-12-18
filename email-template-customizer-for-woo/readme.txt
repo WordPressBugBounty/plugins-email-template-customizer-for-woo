@@ -5,8 +5,8 @@ Tags: woocommerce, email, email template, email customizer, woocommerce email
 Requires PHP: 7.4
 WC requires at least: 7.0
 Requires at least: 6.2
-Tested up to: 7.1
-WC tested up to: 11.3
+Tested up to: 7.2
+WC tested up to: 11.4
 Stable tag: trunk
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -259,6 +259,10 @@ In addition, Email Template Customizer for WooCommerce is integrated with some a
 1. Edit email
 
 == Changelog ==
+
+2026.12.18 - version 1.3.8
+- Fixed: Rich text editor cursor no longer jumps to the start while typing or selecting text during XSS sanitization
+- Updated: No longer replaces email styles or applies the Default Template when that email type is disabled
 
 2026.12.04 - version 1.3.7
 - Fixed: Fatal TypeError when sending emails rendered with the default template when customer details and order table/meta hooks are no longer fired with an empty order argument
